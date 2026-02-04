@@ -1,6 +1,7 @@
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using ProductApi.DTOs;
-using ProductApi.Services;
+using ProductApi.Application.Features.Products.Commands.CreateProduct;
+using ProductApi.Application.Features.Products.Queries.GetAllProducts;
 
 namespace ProductApi.Controllers;
 
@@ -8,24 +9,27 @@ namespace ProductApi.Controllers;
 [Route("api/[controller]")]
 public class ProductsController : ControllerBase
 {
-    private readonly IProductService _service;
+    private readonly IMediator _mediator;
 
-    public ProductsController(IProductService service)
+    public ProductsController(IMediator mediator)
     {
-        _service = service;
+        _mediator = mediator;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var products = await _service.GetAllAsync();
-        return Ok(products);
+        // Query (Sorgu) oluştur ve MediatR'a gönder
+        var query = new GetAllProductsQuery();
+        var result = await _mediator.Send(query);
+        return Ok(result);
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(CreateProductDto createProductDto)
+    public async Task<IActionResult> Create(CreateProductCommand command)
     {
-        var createdProduct = await _service.CreateAsync(createProductDto);
-        return CreatedAtAction(nameof(GetAll), new { id = createdProduct.Id }, createdProduct);
+        // Command (Komut) direkt gövdeden gelir, MediatR'a gönder
+        var result = await _mediator.Send(command);
+        return CreatedAtAction(nameof(GetAll), new { id = result.Id }, result);
     }
 }

@@ -1,33 +1,35 @@
-using Microsoft.EntityFrameworkCore;
-using ProductApi.Data;
-using ProductApi.Repositories;
-using ProductApi.Services;
+using ProductApi.Application;
+using ProductApi.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+// --- 1. Servis Kayıtları (Dependency Injection) ---
+
+// Application Katmanı (MediatR ve Handler'lar)
+builder.Services.AddApplicationServices();
+
+// Infrastructure Katmanı (Veritabanı, Repository, EF Core)
+// appsettings.json'dan ConnectionString okuması için Configuration gönderiyoruz.
+builder.Services.AddInfrastructureServices(builder.Configuration);
+
+// API Standart Servisleri
+builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddControllers();
 
-// Veritabanı Bağlantısı Ekleme
-builder.Services.AddDbContext<AppDbContext>(options =>
-options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+// CORS Ayarları (Frontend'in erişebilmesi için)
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll",
-        builder => builder
-            .AllowAnyOrigin()
-            .AllowAnyMethod()
-            .AllowAnyHeader());
+        b => b.AllowAnyOrigin()
+          .AllowAnyMethod()
+          .AllowAnyHeader());
 });
-builder.Services.AddScoped<IProductRepository, ProductRepository>();
-builder.Services.AddScoped<IProductService, ProductService>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// --- 2. Middleware Hattı (HTTP Request Pipeline) ---
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -35,32 +37,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseCors("AllowAll");
-app.MapControllers();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+app.UseCors("AllowAll"); // CORS politikasını aktif et
 
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast")
-.WithOpenApi();
+app.UseAuthorization();
+
+app.MapControllers(); // Controller'ları haritala
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
