@@ -1,9 +1,10 @@
 version: '3.8'
 
 services:
-  db:
-    image: postgres:16  # <-- Değişiklik burada: 'latest' yerine '16'
-    container_name: ecommerce_db
+  # 1. Ürün Veritabanı
+  product_db:
+    image: postgres:16
+    container_name: product_db
     environment:
       - POSTGRES_USER=admin
       - POSTGRES_PASSWORD=Password123!
@@ -11,14 +12,39 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - product_data:/var/lib/postgresql/data
 
-  # Yeni Eklenen Redis Servisi
+  # 2. Sipariş Veritabanı (YENİ - Order Service için)
+  order_db:
+    image: postgres:16
+    container_name: order_db
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=Password123!
+      - POSTGRES_DB=OrderDb
+    ports:
+      - "5433:5432" # Dikkat: Dış portu 5433 yaptık çakışmasın diye
+    volumes:
+      - order_data:/var/lib/postgresql/data
+
+  # 3. Redis (Cache için)
   redis:
     image: redis:alpine
     container_name: ecommerce_redis
     ports:
-      - "6379:6379"      
+      - "6379:6379"
+
+  # 4. RabbitMQ (Mesajlaşma için - YENİ)
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: ecommerce_rabbitmq
+    ports:
+      - "5672:5672"  # Mesajlaşma portu
+      - "15672:15672" # Yönetim paneli (Arayüz)
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
 
 volumes:
-  postgres_data: {}
+  product_data: {}
+  order_data: {}
