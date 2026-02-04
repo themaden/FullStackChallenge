@@ -12,6 +12,12 @@ public static class InfrastructureServiceRegistration
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
         // Veritabanı bağlantısı
+
+        services.AddStackExchangeRedisCache(options =>
+      {
+        options.Configuration = "localhost:6379"; // Docker'daki Redis adresi
+        options.InstanceName = "ECommerce_"; // Key'lerin başına eklenecek ön ek
+      });
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("DefaultConnection")));
 

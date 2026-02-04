@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.Extensions.Caching.Distributed; // Eklendi
 using ProductApi.Application.Interfaces;
 using ProductApi.Domain.Entities;
 
@@ -7,15 +8,16 @@ namespace ProductApi.Application.Features.Products.Commands.CreateProduct;
 public class CreateProductHandler : IRequestHandler<CreateProductCommand, Product>
 {
     private readonly IProductRepository _repository;
+    private readonly IDistributedCache _cache; // Eklendi
 
-    public CreateProductHandler(IProductRepository repository)
+    public CreateProductHandler(IProductRepository repository, IDistributedCache cache)
     {
         _repository = repository;
+        _cache = cache;
     }
 
     public async Task<Product> Handle(CreateProductCommand request, CancellationToken cancellationToken)
     {
-        // Gelen komutu Entity'ye çevir
         var product = new Product
         {
             Name = request.Name,
@@ -24,7 +26,11 @@ public class CreateProductHandler : IRequestHandler<CreateProductCommand, Produc
             Stock = request.Stock
         };
 
-        // Veritabanına kaydet
-        return await _repository.AddAsync(product);
+        var createdProduct = await _repository.AddAsync(product);
+
+        // ÖNEMLİ: Yeni ürün eklendi, eski cache listesini sil!
+        await _cache.RemoveAsync("all_products");
+
+        return createdProduct;
     }
 }
