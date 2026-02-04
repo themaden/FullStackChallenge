@@ -45,7 +45,32 @@ Uygulama şu adreste çalışacaktır: http://localhost:3000
 [x] Yeni ürün ekleme formu
 
 
-### Adım 2: Stage 1'i Bitirme ve Commit
-Bu dosyayı da ekleyerek Stage 1'i sonlandıralım.
+# E-Commerce App - Stage 2 (Advanced Monolith)
+
+Bu proje, **Stage 1**'deki basit yapının **Onion Architecture**, **CQRS**, **Redis Cache** ve **JWT Authentication** ile güçlendirilmiş versiyonudur.
+
+## 🚀 Mimari ve Teknolojiler
+
+### Backend (.NET 8)
+- **Onion Architecture:** Core (Domain), Application, Infrastructure, Presentation katmanları.
+- **CQRS (MediatR):** Okuma (Query) ve Yazma (Command) işlemlerinin ayrılması.
+- **Data Access:** Entity Framework Core (PostgreSQL).
+- **Caching:** Redis (Distributed Cache) ile listeleme performansı ve invalidation stratejisi.
+- **Security:** JWT (JSON Web Token) tabanlı kimlik doğrulama ve BCrypt şifreleme.
+- **Validation:** Giriş ve kayıt işlemleri için veri doğrulama.
+
+### Frontend (Next.js 14)
+- **State Management:** Redux Toolkit (RTK) ile global sepet ve auth yönetimi.
+- **Auth Integration:** Login/Register sayfaları ve Token yönetimi (Cookies).
+- **UI Components:** Ürün filtreleme, sıralama ve dinamik sepet gösterimi.
+- **Styling:** TailwindCSS.
+
+## 🛠 Kurulum ve Çalıştırma
+
+### 1. Altyapıyı Başlatma (Docker)
+PostgreSQL ve Redis'i ayağa kaldırın:
+
 
 ```bash
+cd backend
+docker-compose up -d
