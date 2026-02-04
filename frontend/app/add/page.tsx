@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useSelector } from 'react-redux'; // EKLE
+import { RootState } from '@/src/redux/store'; // EKLE
+import { useEffect } from 'react'; // EKLE
 
 export default function AddProduct() {
   const router = useRouter();

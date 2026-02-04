@@ -1,10 +1,10 @@
 import { ReactNode } from "react";
 
 export interface Product {
-    price: ReactNode;
     id: number;
     name: string;
     description: string;
+    price: number;
     stock: number;
 }
 
