@@ -1,4 +1,4 @@
-namespace ProductApi.Models;
+namespace ProductApi.Domain.Entities; // Namespace değişti dikkat!
 
 public class Product
 {
