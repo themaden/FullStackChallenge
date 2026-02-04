@@ -1,34 +1,49 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using ProductApi.Application;
 using ProductApi.Infrastructure;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// --- 1. Servis Kayıtları (Dependency Injection) ---
+// --- 1. Servis Kayıtları ---
 
-// Application Katmanı (MediatR ve Handler'lar)
 builder.Services.AddApplicationServices();
-
-// Infrastructure Katmanı (Veritabanı, Repository, EF Core)
-// appsettings.json'dan ConnectionString okuması için Configuration gönderiyoruz.
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
-// API Standart Servisleri
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// CORS Ayarları (Frontend'in erişebilmesi için)
+// CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll",
-        b => b.AllowAnyOrigin()
-          .AllowAnyMethod()
-          .AllowAnyHeader());
+        b => b.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 });
+
+// JWT Authentication - BURASI DÜZELTİLDİ
+// "Jwt:Key" null olamaz garantisi (!) verildi.
+var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT Key appsettings.json'da bulunamadı!");
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
 
 var app = builder.Build();
 
-// --- 2. Middleware Hattı (HTTP Request Pipeline) ---
+// --- 2. Middleware Hattı ---
 
 if (app.Environment.IsDevelopment())
 {
@@ -37,11 +52,12 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors("AllowAll");
 
-app.UseCors("AllowAll"); // CORS politikasını aktif et
+// DİKKAT: Sıralama Çok Önemli!
+app.UseAuthentication(); // Önce kimlik kontrolü (Kimsin?)
+app.UseAuthorization();  // Sonra yetki kontrolü (Girebilir misin?)
 
-app.UseAuthorization();
-
-app.MapControllers(); // Controller'ları haritala
+app.MapControllers();
 
 app.Run();

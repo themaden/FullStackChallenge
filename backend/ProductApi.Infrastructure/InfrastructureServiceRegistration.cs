@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ProductApi.Application.Interfaces;
 using ProductApi.Infrastructure.Data;
 using ProductApi.Infrastructure.Repositories;
+using ProductApi.Infrastructure.Services;
 
 namespace ProductApi.Infrastructure;
 
@@ -12,7 +13,7 @@ public static class InfrastructureServiceRegistration
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
         // Veritabanı bağlantısı
-
+          
         services.AddStackExchangeRedisCache(options =>
       {
         options.Configuration = "localhost:6379"; // Docker'daki Redis adresi
@@ -23,7 +24,8 @@ public static class InfrastructureServiceRegistration
 
         // Repository bağlantısı (Dependency Injection)
         services.AddScoped<IProductRepository, ProductRepository>();
-
+        services.AddScoped<IAuthService, AuthService>(); // <-- BU SATIRI EKLE
+        
         return services;
     }
 }
