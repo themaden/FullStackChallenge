@@ -9,7 +9,7 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// --- 1. Servis Kayıtları ---
+// --- 1. Service Registrations ---
 
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
@@ -26,7 +26,7 @@ builder.Services.AddMassTransit(x =>
             h.Password(builder.Configuration["RabbitMQ:Password"] ?? "guest");
         });
 
-        // Hangi kuyruğu dinleyecek?
+        // Which queue to listen to
         cfg.ReceiveEndpoint("stock-update-queue", e =>
         {
             e.ConfigureConsumer<OrderCreatedEventConsumer>(context);
@@ -45,9 +45,8 @@ builder.Services.AddCors(options =>
         b => b.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 });
 
-// JWT Authentication - BURASI DÜZELTİLDİ
-// "Jwt:Key" null olamaz garantisi (!) verildi.
-var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT Key appsettings.json'da bulunamadı!");
+// JWT Authentication
+var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT Key not found in appsettings.json!");
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -66,7 +65,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 var app = builder.Build();
 
-// --- 2. Middleware Hattı ---
+// --- 2. Middleware Pipeline ---
 
 if (app.Environment.IsDevelopment())
 {
@@ -77,25 +76,36 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors("AllowAll");
 
-// DİKKAT: Sıralama Çok Önemli!
-app.UseAuthentication(); // Önce kimlik kontrolü (Kimsin?)
-app.UseAuthorization();  // Sonra yetki kontrolü (Girebilir misin?)
+// NOTE: Order is important!
+app.UseAuthentication(); // First identity check (Who are you?)
+app.UseAuthorization();  // Then authorization check (Can you enter?)
 
 app.MapControllers();
 
-// Veritabanını otomatik oluştur/güncelle
+// ROBOTUST DB MIGRATION STRATEGY
+// db container takes time to start, so we retry connection a few times.
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
-    try
+    var logger = services.GetRequiredService<ILogger<Program>>();
+    var context = services.GetRequiredService<ProductApi.Infrastructure.Data.AppDbContext>();
+
+    int retries = 10;
+    while (retries > 0)
     {
-        var context = services.GetRequiredService<ProductApi.Infrastructure.Data.AppDbContext>();
-        context.Database.Migrate();
-    }
-    catch (Exception ex)
-    {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Veritabanı migration sırasında bir hata oluştu.");
+        try
+        {
+            logger.LogInformation("Migrating database... (Attempts remaining: {retries})", retries);
+            context.Database.Migrate();
+            logger.LogInformation("Database migrated successfully!");
+            break;
+        }
+        catch (Exception ex)
+        {
+            retries--;
+            logger.LogError(ex, "Database migration failed. Retrying in 3 seconds...");
+            Thread.Sleep(3000);
+        }
     }
 }
 

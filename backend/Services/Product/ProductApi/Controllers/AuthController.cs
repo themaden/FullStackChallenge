@@ -33,13 +33,13 @@ public class AuthController : ControllerBase
     {
         var token = await _authService.LoginAsync(request.Username, request.Password);
         if (token == null)
-            return Unauthorized(new { message = "Kullanıcı adı veya şifre hatalı" });
+            return Unauthorized(new { message = "Invalid username or password" });
 
         return Ok(new { token });
     }
 }
 
-// Basit DTO (Aynı dosyanın altına koyabilirsin veya DTOs klasörüne alabilirsin)
+// Simple DTO class
 public class UserDto
 {
     public string Username { get; set; }

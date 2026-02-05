@@ -19,7 +19,7 @@ public class ProductsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        // Query (Sorgu) oluştur ve MediatR'a gönder
+        // Create query and send to MediatR
         var query = new GetAllProductsQuery();
         var result = await _mediator.Send(query);
         return Ok(result);
@@ -28,7 +28,7 @@ public class ProductsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(CreateProductCommand command)
     {
-        // Command (Komut) direkt gövdeden gelir, MediatR'a gönder
+        // Command comes directly from body, send to MediatR
         var result = await _mediator.Send(command);
         return CreatedAtAction(nameof(GetAll), new { id = result.Id }, result);
     }

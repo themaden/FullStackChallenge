@@ -16,23 +16,23 @@ public class OrderCreatedEventConsumer : IConsumer<OrderCreatedEvent>
     public async Task Consume(ConsumeContext<OrderCreatedEvent> context)
     {
         var message = context.Message;
-        Console.WriteLine($"[RabbitMQ] Mesaj alındı: Ürün {message.ProductId}, Adet: {message.Quantity}");
+        Console.WriteLine($"[RabbitMQ] Message received: Product {message.ProductId}, Quantity: {message.Quantity}");
 
-        // 1. Ürünü bul
+        // 1. Find the product
         var product = await _repository.GetByIdAsync(message.ProductId);
 
         if (product != null)
         {
-            // 2. Stok kontrolü ve düşme
+            // 2. Check and decrease stock
             if (product.Stock >= message.Quantity)
             {
                 product.Stock -= message.Quantity;
                 await _repository.UpdateAsync(product);
-                Console.WriteLine($"[RabbitMQ] BAŞARILI: Yeni stok {product.Stock}");
+                Console.WriteLine($"[RabbitMQ] SUCCESS: New stock {product.Stock}");
             }
             else
             {
-                Console.WriteLine($"[RabbitMQ] HATA: Stok yetersiz!");
+                Console.WriteLine($"[RabbitMQ] ERROR: Insufficient stock!");
             }
         }
     }

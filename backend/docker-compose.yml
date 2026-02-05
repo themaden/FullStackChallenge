@@ -16,6 +16,11 @@ services:
       - product_data:/var/lib/postgresql/data
     networks:
       - microservices_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d ProductDb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   order_db:
     image: postgres:16
@@ -30,6 +35,11 @@ services:
       - order_data:/var/lib/postgresql/data
     networks:
       - microservices_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d OrderDb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   redis:
     image: redis:alpine
@@ -58,15 +68,21 @@ services:
       context: .
       dockerfile: Services/Product/ProductApi/Dockerfile
     container_name: product_api
+    restart: on-failure
     environment:
       - ConnectionStrings__DefaultConnection=Host=product_db;Port=5432;Database=ProductDb;Username=admin;Password=Password123!
+      - ConnectionStrings__Redis=ecommerce_redis:6379
       - RabbitMQ__Host=rabbitmq
       - Jwt__Key=BuCokGizliVeUzunBirAnahtarOlmali_EnAz32Karakter!
       - Jwt__Issuer=http://gateway:5000
       - Jwt__Audience=http://localhost:3000
     depends_on:
-      - product_db
-      - rabbitmq
+      product_db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      redis:
+        condition: service_started
     networks:
       - microservices_net
 
@@ -75,12 +91,15 @@ services:
       context: .
       dockerfile: Services/Order/OrderApi/Dockerfile
     container_name: order_api
+    restart: on-failure
     environment:
       - ConnectionStrings__DefaultConnection=Host=order_db;Port=5432;Database=OrderDb;Username=admin;Password=Password123!
       - RabbitMQ__Host=rabbitmq
     depends_on:
-      - order_db
-      - rabbitmq
+      order_db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
     networks:
       - microservices_net
 
@@ -90,7 +109,7 @@ services:
       dockerfile: Gateway/ApiGateway/Dockerfile
     container_name: gateway
     ports:
-      - "5000:8080" # Dışarıya 5000 portundan açıyoruz (Container içi 8080)
+      - "5000:8080"
     environment:
       - ASPNETCORE_URLS=http://+:8080
       - ReverseProxy__Clusters__products-cluster__Destinations__destination1__Address=http://product_api:8080

@@ -23,11 +23,11 @@ public class AuthService : IAuthService
 
     public async Task<string> RegisterAsync(string username, string password)
     {
-        // Kullanıcı var mı kontrol et
+        // Check if user already exists
         if (await _context.Users.AnyAsync(u => u.Username == username))
-            throw new Exception("Kullanıcı zaten mevcut.");
+            throw new Exception("User already exists.");
 
-        // Şifreyi Hash'le (Güvenlik!)
+        // Hash the password for security
         string passwordHash = BCrypt.Net.BCrypt.HashPassword(password);
 
         var user = new User
@@ -40,20 +40,20 @@ public class AuthService : IAuthService
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
 
-        return "Kayıt başarılı";
+        return "Registration successful";
     }
 
     public async Task<string> LoginAsync(string username, string password)
     {
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
 
-        // Kullanıcı yoksa veya şifre yanlışsa
+        // If user doesn't exist or password is incorrect
         if (user == null || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
         {
-            return null; // Başarısız
+            return null; // Failed
         }
 
-        // Token Üret
+        // Generate token
         return GenerateJwtToken(user);
     }
 
@@ -74,7 +74,7 @@ public class AuthService : IAuthService
             issuer: _configuration["Jwt:Issuer"],
             audience: _configuration["Jwt:Audience"],
             claims: claims,
-            expires: DateTime.Now.AddHours(1), // 1 Saat geçerli
+            expires: DateTime.Now.AddHours(1), // Valid for 1 hour
             signingCredentials: creds
         );
 

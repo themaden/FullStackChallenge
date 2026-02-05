@@ -1,10 +1,18 @@
 'use client';
 
 import { useState } from 'react';
+
 import { Product } from '@/src/types';
 import { useDispatch, useSelector } from 'react-redux';
-import { addToCart } from '@/src/redux/features/cartSlice';
+import { clearCart } from '@/src/redux/features/cartSlice';
 import { RootState } from '@/src/redux/store';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import ProductCard from './ProductCard';
+import GlassCard from './ui/GlassCard';
+import AnimatedButton from './ui/AnimatedButton';
+import { Search, ShoppingBag, Send, Filter, AlertCircle, Plus, Zap, ShieldCheck, Truck } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface ProductListProps {
   initialProducts: Product[];
@@ -12,81 +20,209 @@ interface ProductListProps {
 
 export default function ProductList({ initialProducts }: ProductListProps) {
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortType, setSortType] = useState('newest'); // newest, priceAsc, priceDesc
+  const [loading, setLoading] = useState(false);
   const dispatch = useDispatch();
+  const router = useRouter();
 
-  // Cart'taki toplam ürün sayısını göstermek için (Opsiyonel görsel detay)
-  const cartItemsCount = useSelector((state: RootState) => state.cart.items.length);
+  const { items, totalAmount } = useSelector((state: RootState) => state.cart);
+  const { token, isAuthenticated } = useSelector((state: RootState) => state.auth);
 
-  // Filtreleme ve Sıralama Mantığı
-  const filteredProducts = initialProducts
-    .filter((product) =>
-      product.name.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-    .sort((a, b) => {
-      if (sortType === 'priceAsc') return (a.price ?? 0) - (b.price ?? 0);
-      if (sortType === 'priceDesc') return (b.price ?? 0) - (a.price ?? 0);
-      // Default newest
-      return (b.id ?? 0) - (a.id ?? 0);
-    });
+  const filteredProducts = initialProducts.filter((product) =>
+    product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    product.description?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const handleCheckout = async () => {
+    if (!isAuthenticated) {
+      alert("Sipariş vermek için lütfen giriş yapın!");
+      router.push('/login');
+      return;
+    }
+
+    if (items.length === 0) return;
+
+    setLoading(true);
+    try {
+      for (const item of items) {
+        const orderData = {
+          userId: 1, // Gerçek senaryoda token'dan alınmalı
+          productId: item.id,
+          quantity: item.quantity,
+          unitPrice: item.price
+        };
+
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(orderData),
+        });
+
+        if (!res.ok) throw new Error('Sipariş oluşturulamadı');
+      }
+
+      dispatch(clearCart());
+      router.refresh();
+      alert("Siparişiniz başarıyla alındı!");
+
+    } catch (error) {
+      console.error(error);
+      alert("Bir hata oluştu. Lütfen tekrar deneyin.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <div>
-      {/* Üst Bar: Arama, Sıralama ve Sepet Özeti */}
-      <div className="bg-white p-4 rounded shadow mb-6 flex flex-col md:flex-row gap-4 justify-between items-center">
-        <input
-          type="text"
-          placeholder="Ürün ara..."
-          className="border p-2 rounded w-full md:w-1/3 text-black"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
+    <div className="space-y-16">
+      {/* HERO SECTION */}
+      <section className="relative -mt-8 py-20 px-4 mb-10 overflow-hidden">
+        {/* Background Glow */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-primary/20 rounded-full blur-[120px] -z-10 opacity-50 pointer-events-none" />
 
-        <div className="flex items-center gap-4">
-          <select
-            className="border p-2 rounded text-black"
-            value={sortType}
-            onChange={(e) => setSortType(e.target.value)}
+        <div className="text-center space-y-6 relative z-10">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-md mb-4"
           >
-            <option value="newest">En Yeniler</option>
-            <option value="priceAsc">Fiyat (Artan)</option>
-            <option value="priceDesc">Fiyat (Azalan)</option>
-          </select>
+            <Zap className="w-4 h-4 text-yellow-400 fill-current" />
+            <span className="text-white/80 text-xs font-bold tracking-wide uppercase">Yaz Sezonu İndirimleri Başladı</span>
+          </motion.div>
 
-          <div className="bg-blue-100 text-blue-800 px-4 py-2 rounded font-bold">
-            Sepet: {cartItemsCount} Ürün
-          </div>
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="text-6xl md:text-8xl font-black text-white tracking-tighter leading-tight"
+          >
+            GELECEĞİ <br className="hidden md:block" />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-500 to-red-500">TASARLA.</span>
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+            className="text-white/50 text-lg md:text-xl max-w-2xl mx-auto font-light leading-relaxed"
+          >
+            En yeni teknoloji ürünleri, sınırlı üretim koleksiyonlar ve <br className="hidden md:block" />
+            benzersiz bir alışveriş deneyimi için Future Store'a hoş geldiniz.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="flex flex-wrap justify-center gap-4 pt-4"
+          >
+            <Link href="/add">
+              <AnimatedButton className="px-8 py-4 text-lg">
+                <Plus className="w-5 h-5" />
+                <span>Yeni Ürün Ekle</span>
+              </AnimatedButton>
+            </Link>
+            <div className="flex items-center gap-6 px-6 py-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+              <div className="flex items-center gap-2 text-white/60 text-sm">
+                <ShieldCheck className="w-4 h-4 text-green-400" />
+                <span>Güvenli Ödeme</span>
+              </div>
+              <div className="w-px h-4 bg-white/10" />
+              <div className="flex items-center gap-2 text-white/60 text-sm">
+                <Truck className="w-4 h-4 text-blue-400" />
+                <span>Hızlı Kargo</span>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Control Bar */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start sticky top-24 z-30">
+        <div className="lg:col-span-8">
+          <GlassCard className="p-2 pl-6 flex items-center gap-4 bg-black/60 border-white/10 group focus-within:border-primary/50 transition-colors backdrop-blur-xl">
+            <Search className="text-white/30 group-focus-within:text-primary transition-colors" />
+            <input
+              type="text"
+              placeholder="Hangi ürünü arıyorsunuz? (Örn: Laptop, Kulaklık)..."
+              className="bg-transparent border-none outline-none text-white w-full py-4 text-lg font-medium placeholder:text-white/20"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </GlassCard>
+        </div>
+
+        <div className="lg:col-span-4">
+          <GlassCard className="p-4 bg-black/60 backdrop-blur-xl" gradient>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-primary/20 flex items-center justify-center">
+                  <ShoppingBag className="w-6 h-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold leading-none mb-1">Sepetiniz</p>
+                  <p className="text-xl font-bold text-white leading-none">{items.length} Ürün</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold leading-none mb-1">Toplam</p>
+                <p className="text-2xl font-black text-primary leading-none">{totalAmount.toLocaleString('tr-TR')} ₺</p>
+              </div>
+            </div>
+
+            <AnimatedButton
+              onClick={handleCheckout}
+              disabled={items.length === 0 || loading}
+              className="w-full py-4 rounded-xl text-lg font-bold shadow-lg shadow-primary/20"
+            >
+              {loading ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>İşleniyor...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="w-5 h-5" />
+                  <span>Siparişi Tamamla</span>
+                </>
+              )}
+            </AnimatedButton>
+          </GlassCard>
         </div>
       </div>
 
-      {/* Ürün Listesi */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredProducts.map((product) => (
-          <div key={product.id} className="border p-4 rounded shadow hover:shadow-lg transition bg-white">
-            <h2 className="text-xl font-semibold text-gray-800">{product.name}</h2>
-            <p className="text-gray-600 mb-2">{product.description}</p>
-            <div className="flex justify-between items-center mt-4">
-              <span className="text-lg font-bold text-green-600">
-                {product.price} ₺
-              </span>
-              <span className="text-sm text-gray-500">
-                Stok: {product.stock}
-              </span>
-            </div>
-
-            <button
-              onClick={() => dispatch(addToCart(product))}
-              className="mt-4 w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition"
-            >
-              Sepete Ekle
-            </button>
+      {/* Grid Section */}
+      {filteredProducts.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+          <AnimatePresence mode="popLayout">
+            {filteredProducts.map((product, idx) => (
+              <motion.div
+                key={product.id}
+                layout
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ delay: idx * 0.05 }}
+              >
+                <ProductCard product={product} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      ) : (
+        <GlassCard className="py-32 flex flex-col items-center text-center bg-white/5 border-dashed border-white/10">
+          <div className="w-24 h-24 rounded-full bg-white/5 flex items-center justify-center mb-6 animate-pulse">
+            <Search className="w-10 h-10 text-white/20" />
           </div>
-        ))}
-
-        {filteredProducts.length === 0 && (
-          <p className="col-span-full text-center text-gray-500 py-10">Aradığınız kriterlere uygun ürün bulunamadı.</p>
-        )}
-      </div>
+          <h2 className="text-3xl font-bold text-white mb-3">Aradığınız Ürün Bulunamadı</h2>
+          <p className="text-white/40 max-w-sm mb-8 text-lg">"{searchTerm}" için sonuç bulunamadı. Lütfen yazım hatası yapmadığınızdan emin olun veya farklı kelimeler deneyin.</p>
+          <AnimatedButton onClick={() => setSearchTerm('')} variant="outline">
+            aramayı temizle
+          </AnimatedButton>
+        </GlassCard>
+      )}
     </div>
   );
 }

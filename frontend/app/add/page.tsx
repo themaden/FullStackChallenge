@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useSelector } from 'react-redux'; // EKLE
-import { RootState } from '@/src/redux/store'; // EKLE
-import { useEffect } from 'react'; // EKLE
+import GlassCard from '@/src/components/ui/GlassCard';
+import AnimatedButton from '@/src/components/ui/AnimatedButton';
+import { Package, DollarSign, FileText, Boxes, ArrowLeft, Save, CheckCircle } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 export default function AddProduct() {
   const router = useRouter();
@@ -16,6 +17,7 @@ export default function AddProduct() {
     stock: ''
   });
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,10 +37,13 @@ export default function AddProduct() {
       });
 
       if (res.ok) {
-        router.push('/'); // Başarılıysa anasayfaya yönlendir
-        router.refresh(); // Anasayfa verisini tazele
+        setSuccess(true);
+        setTimeout(() => {
+          router.push('/');
+          router.refresh();
+        }, 1500);
       } else {
-        alert('Hata oluştu');
+        alert('Bir hata oluştu');
       }
     } catch (error) {
       console.error(error);
@@ -49,66 +54,127 @@ export default function AddProduct() {
   };
 
   return (
-    <main className="container mx-auto p-4 max-w-lg">
-      <Link href="/" className="text-blue-600 hover:underline mb-4 block">
-        &larr; Listeye Dön
-      </Link>
-      
-      <h1 className="text-2xl font-bold mb-6">Yeni Ürün Ekle</h1>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium mb-1">Ürün Adı</label>
-          <input
-            type="text"
-            required
-            className="w-full border p-2 rounded text-black"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-1">Fiyat</label>
-          <input
-            type="number"
-            required
-            step="0.01"
-            className="w-full border p-2 rounded text-black"
-            value={formData.price}
-            onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-1">Açıklama</label>
-          <textarea
-            required
-            className="w-full border p-2 rounded text-black"
-            value={formData.description}
-            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-1">Stok Adedi</label>
-          <input
-            type="number"
-            required
-            className="w-full border p-2 rounded text-black"
-            value={formData.stock}
-            onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700 disabled:bg-gray-400"
+    <div className="min-h-[calc(100vh-6rem)] flex items-center justify-center p-4">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-lg"
+      >
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 text-white/50 hover:text-white mb-6 transition-colors group"
         >
-          {loading ? 'Ekleniyor...' : 'Kaydet'}
-        </button>
-      </form>
-    </main>
+          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+          Mağazaya Dön
+        </Link>
+
+        <GlassCard className="p-8" gradient>
+          {/* Header */}
+          <div className="text-center mb-8">
+            <div className="w-16 h-16 bg-primary/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <Package className="w-8 h-8 text-primary" />
+            </div>
+            <h1 className="text-3xl font-bold text-white mb-2">Yeni Ürün Ekle</h1>
+            <p className="text-white/50">Yeni bir ürün listesi oluşturun</p>
+          </div>
+
+          {success && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="bg-green-500/20 border border-green-500/30 text-green-400 p-4 mb-6 rounded-xl text-sm backdrop-blur-sm flex items-center gap-2"
+            >
+              <CheckCircle className="w-5 h-5" />
+              Ürün başarıyla eklendi! Yönlendiriliyorsunuz...
+            </motion.div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label className="block text-sm font-medium text-white/70 mb-2">Ürün Adı</label>
+              <div className="relative">
+                <Package className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30" />
+                <input
+                  type="text"
+                  required
+                  className="w-full bg-white/5 border border-white/10 rounded-xl p-4 pl-12 text-white placeholder:text-white/30 focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                  placeholder="Ürün adını girin"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-white/70 mb-2">Fiyat (₺)</label>
+                <div className="relative">
+                  <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30" />
+                  <input
+                    type="number"
+                    required
+                    step="0.01"
+                    min="0"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl p-4 pl-12 text-white placeholder:text-white/30 focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                    placeholder="0.00"
+                    value={formData.price}
+                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-white/70 mb-2">Stok Adedi</label>
+                <div className="relative">
+                  <Boxes className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30" />
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl p-4 pl-12 text-white placeholder:text-white/30 focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                    placeholder="0"
+                    value={formData.stock}
+                    onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-white/70 mb-2">Açıklama</label>
+              <div className="relative">
+                <FileText className="absolute left-4 top-4 w-5 h-5 text-white/30" />
+                <textarea
+                  required
+                  rows={4}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl p-4 pl-12 text-white placeholder:text-white/30 focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none"
+                  placeholder="Ürün açıklamasını girin"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <AnimatedButton
+              type="submit"
+              disabled={loading || success}
+              className="w-full py-4 text-lg font-semibold"
+            >
+              {loading ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Ürün Ekleniyor...</span>
+                </>
+              ) : (
+                <>
+                  <Save className="w-5 h-5" />
+                  <span>Ürünü Kaydet</span>
+                </>
+              )}
+            </AnimatedButton>
+          </form>
+        </GlassCard>
+      </motion.div>
+    </div>
   );
 }

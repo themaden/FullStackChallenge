@@ -11,7 +11,7 @@ namespace OrderApi.Controllers;
 public class OrdersController : ControllerBase
 {
     private readonly OrderDbContext _context;
-    private readonly IPublishEndpoint _publishEndpoint; // RabbitMQ Yayıncısı
+    private readonly IPublishEndpoint _publishEndpoint; // RabbitMQ Publisher
 
     public OrdersController(OrderDbContext context, IPublishEndpoint publishEndpoint)
     {
@@ -22,7 +22,7 @@ public class OrdersController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateOrder([FromBody] CreateOrderDto orderDto)
     {
-        // 1. Siparişi Oluştur (Veritabanı İşlemi)
+        // 1. Create Order (Database Operation)
         var order = new Order
         {
             UserId = orderDto.UserId,
@@ -41,8 +41,8 @@ public class OrdersController : ControllerBase
         _context.Orders.Add(order);
         await _context.SaveChangesAsync();
 
-        // 2. RabbitMQ'ya Event Fırlat (Async İletişim)
-        // Product Service bunu dinleyip stok düşecek.
+        // 2. Publish Event to RabbitMQ (Async Communication)
+        // Product Service will listen and decrease stock
         await _publishEndpoint.Publish(new OrderCreatedEvent
         {
             OrderId = order.Id,
@@ -50,11 +50,11 @@ public class OrdersController : ControllerBase
             Quantity = orderDto.Quantity
         });
 
-        return Ok(new { message = "Sipariş alındı", orderId = order.Id });
+        return Ok(new { message = "Order received", orderId = order.Id });
     }
 }
 
-// Basit DTO
+// Simple DTO
 public class CreateOrderDto
 {
     public int UserId { get; set; }

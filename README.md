@@ -71,6 +71,29 @@ Bu proje, **Stage 1**'deki basit yapının **Onion Architecture**, **CQRS**, **R
 PostgreSQL ve Redis'i ayağa kaldırın:
 
 
+### Stage 3: Microservices (Final - Mevcut Durum)
+Sistem bağımsız servislere bölünmüş ve Docker ile orkestre edilmiştir.
+
+* **Gateway (YARP):** Tek giriş noktası (Port: 5000). Tüm trafiği yönetir.
+* **Product Service:** Ürün yönetimi (PostgreSQL).
+* **Order Service:** Sipariş yönetimi (PostgreSQL).
+* **RabbitMQ:** Servisler arası asenkron iletişim (Event-Driven Stock Updates).
+* **Docker Compose:** Tüm altyapının tek komutla ayağa kalkması.
+
+## 🛠 Teknolojiler
+
+| Alan | Teknolojiler |
+|---|---|
+| **Backend** | .NET 8, EF Core, MassTransit, YARP, CQRS |
+| **Frontend** | Next.js 14, TypeScript, Redux Toolkit, TailwindCSS |
+| **Data** | PostgreSQL, Redis |
+| **Infra** | Docker, Docker Compose, RabbitMQ |
+
+## 🚀 Kurulum ve Çalıştırma
+
+### 1. Backend (Microservices)
+Tüm servisleri, veritabanlarını ve kuyruk yapısını ayağa kaldırın:
+
 ```bash
 cd backend
 docker-compose up -d

@@ -2,9 +2,9 @@ namespace ProductApi.Application.Interfaces;
 
 public interface IAuthService
 {
-    // Giriş yapar ve Token döner
+    // Performs login and returns a JWT token
     Task<string> LoginAsync(string username, string password);
     
-    // Kayıt olur
+    // Registers a new user
     Task<string> RegisterAsync(string username, string password);
 }

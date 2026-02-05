@@ -1,28 +1,37 @@
-import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Geist } from "next/font/google";
+import "./globals.css";
+import { ReduxProvider } from "@/src/redux/provider";
+import GradientBackground from "@/src/components/ui/GradientBackground";
+import Navbar from "@/src/components/Navbar";
+import Footer from "@/src/components/Footer";
 
-import { ReduxProvider } from '@/src/redux/provider'; // <-- EKLE
-import Navbar from '@/src/components/Navbar';
+const geist = Geist({
+  subsets: ["latin"],
+});
 
-const inter = Inter({ subsets: ['latin'] });
-
-export const metadata: Metadata = {
-  title: 'E-Commerce App',
-  description: 'Stage 2 Challenge',
+export const metadata = {
+  title: "Future Store | Yeni Nesil Alışveriş",
+  description: "En son teknoloji ürünleri ve premium alışveriş deneyimi.",
 };
 
 export default function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        {/* Tüm uygulamayı Redux ile sarmalıyoruz */}
+    <html lang="tr">
+      <body className={`${geist.className} bg-background text-foreground antialiased min-h-screen relative flex flex-col`}>
         <ReduxProvider>
-          <Navbar/>
-          {children}
+          <GradientBackground />
+
+          <Navbar />
+
+          <main className="flex-grow pt-28 pb-10 max-w-7xl mx-auto w-full px-4 md:px-8 relative z-10">
+            {children}
+          </main>
+
+          <Footer />
         </ReduxProvider>
       </body>
     </html>

@@ -6,7 +6,7 @@ interface AuthState {
   isAuthenticated: boolean;
 }
 
-// Başlangıçta cookie'den token var mı diye bakarız
+// Check for existing token in cookies on initialization
 const initialState: AuthState = {
   token: Cookies.get('token') || null,
   isAuthenticated: !!Cookies.get('token'),
@@ -19,7 +19,7 @@ const authSlice = createSlice({
     loginSuccess: (state, action: PayloadAction<string>) => {
       state.token = action.payload;
       state.isAuthenticated = true;
-      Cookies.set('token', action.payload, { expires: 1 }); // 1 gün sakla
+      Cookies.set('token', action.payload, { expires: 1 }); // Store for 1 day
     },
     logout: (state) => {
       state.token = null;

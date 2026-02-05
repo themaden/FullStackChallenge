@@ -1,12 +1,12 @@
 var builder = WebApplication.CreateBuilder(args);
 
-// YARP Servisini ekle ve ayarları appsettings.json'dan oku
+// Add YARP service and load configuration from appsettings.json
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
 
 var app = builder.Build();
 
-// Yönlendirme Middleware'ini aktif et
+// Activate routing middleware
 app.MapReverseProxy();
 
 app.Run();

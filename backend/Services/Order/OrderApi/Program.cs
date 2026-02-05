@@ -5,7 +5,7 @@ using Shared;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Veritabanı (PostgreSQL)
+// 1. Database (PostgreSQL)
 builder.Services.AddDbContext<OrderDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -37,11 +37,30 @@ if (app.Environment.IsDevelopment())
 app.UseAuthorization();
 app.MapControllers();
 
-// Otomatik Migration (Uygulama kalkarken veritabanını oluşturur)
+// ROBUST DB MIGRATION STRATEGY
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
-    db.Database.Migrate();
+    var services = scope.ServiceProvider;
+    var logger = services.GetRequiredService<ILogger<Program>>();
+    var context = services.GetRequiredService<OrderDbContext>();
+
+    int retries = 10;
+    while (retries > 0)
+    {
+        try
+        {
+            logger.LogInformation("Migrating Order DB... (Attempts remaining: {retries})", retries);
+            context.Database.Migrate();
+            logger.LogInformation("Order DB migrated successfully!");
+            break;
+        }
+        catch (Exception ex)
+        {
+            retries--;
+            logger.LogError(ex, "Order DB migration failed. Retrying in 3 seconds...");
+            Thread.Sleep(3000);
+        }
+    }
 }
 
 app.Run();
