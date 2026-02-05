@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.EntityFrameworkCore;
 using ProductApi.Application;
 using ProductApi.Infrastructure;
 using ProductApi.Application.Features.Products.Consumers;
@@ -81,5 +82,21 @@ app.UseAuthentication(); // Önce kimlik kontrolü (Kimsin?)
 app.UseAuthorization();  // Sonra yetki kontrolü (Girebilir misin?)
 
 app.MapControllers();
+
+// Veritabanını otomatik oluştur/güncelle
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<ProductApi.Infrastructure.Data.AppDbContext>();
+        context.Database.Migrate();
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "Veritabanı migration sırasında bir hata oluştu.");
+    }
+}
 
 app.Run();
