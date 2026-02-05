@@ -1,6 +1,7 @@
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using OrderApi.Data;
+using Shared;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,13 +12,12 @@ builder.Services.AddDbContext<OrderDbContext>(options =>
 // 2. RabbitMQ (MassTransit)
 builder.Services.AddMassTransit(x =>
 {
-    // RabbitMQ Ayarları
     x.UsingRabbitMq((context, cfg) =>
     {
-        cfg.Host(builder.Configuration["RabbitMQ:Host"], "/", h =>
+        cfg.Host(builder.Configuration["RabbitMQ:Host"] ?? "localhost", "/", h =>
         {
-            h.Username(builder.Configuration["RabbitMQ:Username"]);
-            h.Password(builder.Configuration["RabbitMQ:Password"]);
+            h.Username(builder.Configuration["RabbitMQ:Username"] ?? "guest");
+            h.Password(builder.Configuration["RabbitMQ:Password"] ?? "guest");
         });
     });
 });

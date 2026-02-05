@@ -1,4 +1,4 @@
-namespace OrderApi.Models;
+namespace Shared;
 
 public class OrderCreatedEvent
 {

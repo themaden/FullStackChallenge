@@ -12,19 +12,20 @@ public static class InfrastructureServiceRegistration
 {
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
-        // Veritabanı bağlantısı
-          
+        // Redis Cache
         services.AddStackExchangeRedisCache(options =>
-      {
-        options.Configuration = "localhost:6379"; // Docker'daki Redis adresi
-        options.InstanceName = "ECommerce_"; // Key'lerin başına eklenecek ön ek
-      });
+        {
+            options.Configuration = configuration.GetConnectionString("Redis") ?? "localhost:6379";
+            options.InstanceName = "ECommerce_";
+        });
+
+        // Veritabanı bağlantısı
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("DefaultConnection")));
 
         // Repository bağlantısı (Dependency Injection)
         services.AddScoped<IProductRepository, ProductRepository>();
-        services.AddScoped<IAuthService, AuthService>(); // <-- BU SATIRI EKLE
+        services.AddScoped<IAuthService, AuthService>();
         
         return services;
     }
